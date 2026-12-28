@@ -6,9 +6,16 @@ Notepad++를 쓸 수 없는 보안 환경을 위한 가벼운 코드 편집기�
 
 | 형태 | 쓰는 법 | 이럴 때 |
 |---|---|---|
-| **`webpad.html`** (파일 하나, 1.5MB) | 더블클릭하면 엣지/크롬에서 열려요. 인터넷이 필요 없어요. | exe 실행이 막힌 PC, 외부 사이트가 막힌 망 |
-| **`WebPad.zip`** (안에 WebPad.exe 하나, 2.5MB) | 압축을 풀고 `WebPad.exe`를 아무 폴더에 두고 실행해요. 데이터는 exe 옆 `WebPad_data`에 저장돼요. | Notepad++와 똑같은 단축키(Ctrl+N/W/Tab), 아무 폴더나 열기, 파일 연결 |
-| **웹** https://seongtaeklee.github.io/webpad/ | 접속하거나 "앱으로 설치" | 인터넷이 되는 PC |
+| **`WebPad.zip`** (안에 WebPad.exe 하나) | 압축을 풀고 `WebPad.exe`를 아무 폴더에 두고 실행해요. 데이터는 exe 옆 `WebPad_data`에 저장돼요. | 기본. 2.0부터 브라우저 엔진 없이 도는 네이티브 프로그램이라 가볍고 빨라요 |
+| **`webpad.html`** (파일 하나, 1.5MB) | 더블클릭하면 엣지/크롬에서 열려요. 인터넷이 필요 없어요. | exe 실행이 막힌 PC. 1.4.7에서 멈춘 판이에요 (새 기능은 exe에만 들어가요) |
+| **웹** https://seongtaeklee.github.io/webpad/ | 접속하거나 "앱으로 설치" | 인터넷이 되는 PC. 마찬가지로 1.4.7이에요 |
+
+### 1.x exe에서 2.0으로 올릴 때
+
+2.0은 편집기를 통째로 새로 만든 판이에요(C# + Scintilla, Notepad++와 같은 편집 엔진). 1.x에서 **열어 두었던 탭, 저장하지 않은 글, 설정(테마·글꼴·단축키)은 2.0으로 넘어오지 않아요.** 디스크에 저장한 파일은 그대로예요.
+
+- 올리기 전에 저장하지 않은 탭을 파일로 저장해 두세요.
+- 이미 올렸다면: [1.4.7](https://github.com/SeongTaekLee/webpad/releases/tag/v1.4.7)의 exe를 받아 `WebPad147.exe`처럼 다른 이름으로 같은 폴더에 두고 실행하면 예전 탭이 그대로 보여요. 저장한 뒤 지우면 돼요.
 
 ### 받을 때 "위험한 파일" 경고가 뜨면
 
@@ -28,7 +35,9 @@ exe에 코드 서명이 없어서 브라우저와 윈도우가 처음 보는 파
 - 편집기 화면(HTML)은 외부로 나가는 통신이 없어요. 모든 형태의 HTML에 CSP(`connect-src`)를 넣어서 브라우저가 외부 요청을 막아요. `webpad.html`은 `default-src 'none'`이라 파일 밖의 어떤 것도 불러오지 않아요.
 - exe만 하루에 한 번 GitHub에서 최신 버전 번호를 확인해요 (`github.com/SeongTaekLee/webpad/releases/latest` 주소 하나만 열고, 문서 내용·파일 이름은 보내지 않아요). 설정의 "새 버전 자동 확인"을 끄면 이것도 하지 않아요.
 - 문서 내용과 임시 저장은 그 PC 안에만 있어요. 브라우저 저장소에 두고, exe는 `WebPad_data` 폴더에 둬요.
-- exe는 윈도우 기본 WebView2를 써요. 주소 평판 확인(SmartScreen)도 꺼서 외부에 알리지 않아요. 소스(`launcher/WebPad.cs`)를 그대로 다시 빌드할 수 있어요.
+- exe(2.0)는 브라우저 엔진을 쓰지 않아요. 통신은 위의 버전 확인과, 업데이트 버튼을 눌렀을 때 GitHub에서 새 exe를 받는 것뿐이에요. 소스(`native/src`)를 그대로 다시 빌드할 수 있어요.
+- 오류 기록(`WebPad_data\errors.log`)에는 문서 내용, 파일 이름, 경로를 남기지 않아요.
+- 저장할 때 원본을 먼저 지우지 않아요(임시 파일에 쓴 뒤 바꿔치기). 다른 프로그램이 그사이 고친 파일, 인코딩으로 쓸 수 없는 글자, 깨진 채로 읽힌 파일은 덮어쓰기 전에 물어봐요.
 - 브라우저(html/웹)에서는 `C:\`나 사용자 폴더 전체처럼 시스템 파일이 있는 폴더를 브라우저가 열지 못하게 막아요. 그 안의 작업 폴더를 고르세요. exe는 윈도우가 직접 열어서 어디든 열 수 있어요.
 
 ## 기능
@@ -61,7 +70,25 @@ exe에 코드 서명이 없어서 브라우저와 윈도우가 처음 보는 파
 
 ## 빌드
 
-웹 버전은 `index.html` 파일 하나와 `fonts/`로 되어 있어요. exe는 윈도우에 기본으로 있는 C# 컴파일러로 만들어요.
+exe(2.0)는 `native/src`에 있고, 윈도우에 기본으로 있는 C# 컴파일러로 만들어요 (별도 SDK 없음).
+
+```
+native\get-scintilla.cmd    (Scintilla5.NET 받기, 한 번만)
+native\build.cmd            (dist\WebPad.exe 와 배포용 dist\WebPad.zip 생성)
+```
+
+검증:
+
+```
+native\tests\run-texttools.cmd   (변환·포맷터: 원본 JS 결과와 비교)
+native\tests\run-lexer.cmd       (문법 색칠: 원본 JS 와 글자 단위 비교)
+native\tests\run-controls.cmd    (CSV 표, 비교 화면)
+dist\WebPad.exe --data <빈 폴더> --selftest <결과.txt>      (앱을 띄워 기능 전체 + 무작위 입력. 같은 폴더로 두 번 돌리면 두 번째는 껐다 켠 뒤 복원을 확인. WEBPAD_SEED, WEBPAD_FUZZ 로 씨앗·횟수)
+bash native/tests/scenarios.sh <exe> <임시 폴더>            (강제 종료, 깨진 임시 저장 목록, 여러 개 동시에 실행)
+powershell -File native\tests\realinput.ps1 <exe> <임시 폴더>   (진짜 키보드·마우스: 한글 조합, Alt+끌기)
+```
+
+웹 판(1.4.7)은 `index.html` 파일 하나와 `fonts/`로 되어 있어요. 네이티브 판의 검증이 이 파일의 동작을 기준으로 삼아요. 예전 WebView2 exe 소스는 `launcher/`에 남아 있어요. CI는 아직 `launcher\build.cmd`를 부르고, 그 스크립트가 끝에서 네이티브 exe를 이어서 만들어 `dist\WebPad.exe`를 바꿔 놓아요.
 
 ```
 node tools\test-format.js   (ABAP·SQL·XML 포맷터 회귀 테스트: tests\format 의 입력과 기대 출력 비교. index.html 과 WebPad.cs 의 버전이 같은지도 확인)
@@ -74,4 +101,5 @@ launcher\build.cmd          (dist\WebPad.exe 와 배포용 dist\WebPad.zip 생�
 
 - 글꼴: [나눔고딕코딩](https://github.com/google/fonts/tree/main/ofl/nanumgothiccoding) (SIL Open Font License, `fonts/OFL.txt`)
 - ABAP 키워드: [Notepad++ userDefinedLanguages](https://github.com/notepad-plus-plus/userDefinedLanguages)의 ABAP 정의 3종을 합쳤어요
-- 실행 파일: [Microsoft WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2)
+- 실행 파일(2.0): [Scintilla5.NET](https://www.nuget.org/packages/Scintilla5.NET) (MIT) 와 그 안의 [Scintilla·Lexilla](https://www.scintilla.org/) (Historical Permission Notice and Disclaimer)
+- 실행 파일(1.x): [Microsoft WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2)

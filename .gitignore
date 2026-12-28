@@ -1,3 +1,5 @@
 dist/
 launcher/webview2/
 WebPad_data/
+native/scintilla/
+native/tests/out/
