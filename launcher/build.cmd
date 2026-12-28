@@ -26,10 +26,4 @@ if not exist dist mkdir dist
 rem Release zip holding only the exe: browsers block a bare unsigned exe more often than a zip.
 if exist dist\WebPad.zip del dist\WebPad.zip
 powershell -NoProfile -Command "Compress-Archive -Path dist\WebPad.exe -DestinationPath dist\WebPad.zip -CompressionLevel Optimal"
-rem Since 2.0 the released exe is the native one (native\src). The CI workflow calls this script, so it goes on to build
-rem the native exe, which replaces dist\WebPad.exe and dist\WebPad.zip. To keep the old WebView2 exe: set WEBPAD_LEGACY=1
-if "%WEBPAD_LEGACY%"=="1" goto done
-if not exist native\scintilla\lib\net462\Scintilla.NET.dll call native\get-scintilla.cmd || exit /b 1
-call native\build.cmd || exit /b 1
-:done
 endlocal

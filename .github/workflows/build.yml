@@ -1,6 +1,7 @@
 # 웹패드 빌드 (GitHub Actions)
 # - main 푸시·태그 푸시·수동 실행 때 dist\WebPad.exe, dist\WebPad.zip, dist\webpad.html 을 만든다.
-# - 윈도우 러너에 기본으로 있는 .NET Framework csc 로 exe 를 만들므로 별도 SDK 설치가 없다 (build.cmd 와 동일).
+# - exe 는 네이티브 판(native\src)이다. 윈도우 러너에 기본으로 있는 .NET Framework csc 로 만들므로 별도 SDK 설치가 없다.
+# - 빌드한 exe 로 검증까지 돌린다. 진짜 키보드·마우스 검증(native\tests\realinput.ps1)은 화면을 쓰는 사람이 있어야 해서 여기서는 돌리지 않는다.
 # - 태그(v*) 푸시면 그 태그의 릴리스에 zip·html 을 올린다 (이미 있으면 덮어쓴다).
 # - 코드 서명(SignPath)은 이 워크플로의 exe 산출물을 받아 서명하는 단계로 뒤에 붙인다.
 name: build
@@ -17,19 +18,20 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
-      - name: 포맷터 회귀 테스트
+      - name: 포맷터 회귀 테스트 (웹 판)
         run: node tools/test-format.js
 
-      - name: WebView2 SDK 받기
+      - name: Scintilla 받기
         shell: cmd
-        run: launcher\get-webview2.cmd
+        run: native\get-scintilla.cmd
 
       - name: exe + zip 빌드
         shell: cmd
-        run: launcher\build.cmd
+        run: native\build.cmd
 
       - name: 파일 하나짜리 webpad.html 빌드
         run: node tools/build-single.js
@@ -40,6 +42,36 @@ jobs:
           Get-ChildItem dist | Format-Table Name, Length
           (Get-Item dist/WebPad.exe).VersionInfo.FileVersion
           if (-not (Test-Path dist/WebPad.zip)) { throw "WebPad.zip 이 없어요" }
+
+      - name: 검증 - 변환·포맷터 (원본 JS 와 비교)
+        shell: cmd
+        run: native\tests\run-texttools.cmd
+
+      - name: 검증 - 문법 색칠 (원본 JS 와 비교)
+        shell: cmd
+        run: native\tests\run-lexer.cmd
+
+      - name: 검증 - CSV 표, 비교 화면
+        shell: cmd
+        run: native\tests\run-controls.cmd
+
+      - name: 검증 - 앱 자동 검증 (기능 전체, 무작위 입력, 껐다 켠 뒤 복원)
+        shell: bash
+        run: bash native/tests/selftest.sh dist/WebPad.exe "$RUNNER_TEMP/webpad-st"
+
+      - name: 검증 - 사고 상황 각본 (강제 종료, 깨진 임시 저장 목록, 동시 실행)
+        shell: bash
+        run: bash native/tests/scenarios.sh dist/WebPad.exe "$RUNNER_TEMP/webpad-sc"
+
+      - name: 검증 결과 올리기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/webpad-st/selftest-*.txt
+            ${{ runner.temp }}/webpad-sc/*.txt
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:

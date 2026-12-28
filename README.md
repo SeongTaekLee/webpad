@@ -83,12 +83,12 @@ native\build.cmd            (dist\WebPad.exe 와 배포용 dist\WebPad.zip 생�
 native\tests\run-texttools.cmd   (변환·포맷터: 원본 JS 결과와 비교)
 native\tests\run-lexer.cmd       (문법 색칠: 원본 JS 와 글자 단위 비교)
 native\tests\run-controls.cmd    (CSV 표, 비교 화면)
-dist\WebPad.exe --data <빈 폴더> --selftest <결과.txt>      (앱을 띄워 기능 전체 + 무작위 입력. 같은 폴더로 두 번 돌리면 두 번째는 껐다 켠 뒤 복원을 확인. WEBPAD_SEED, WEBPAD_FUZZ 로 씨앗·횟수)
+bash native/tests/selftest.sh <exe> <임시 폴더>             (앱을 띄워 기능 전체 + 무작위 입력, 이어서 껐다 켠 뒤 복원. WEBPAD_SEED, WEBPAD_FUZZ 로 씨앗·횟수)
 bash native/tests/scenarios.sh <exe> <임시 폴더>            (강제 종료, 깨진 임시 저장 목록, 여러 개 동시에 실행)
 powershell -File native\tests\realinput.ps1 <exe> <임시 폴더>   (진짜 키보드·마우스: 한글 조합, Alt+끌기)
 ```
 
-웹 판(1.4.7)은 `index.html` 파일 하나와 `fonts/`로 되어 있어요. 네이티브 판의 검증이 이 파일의 동작을 기준으로 삼아요. 예전 WebView2 exe 소스는 `launcher/`에 남아 있어요. CI는 아직 `launcher\build.cmd`를 부르고, 그 스크립트가 끝에서 네이티브 exe를 이어서 만들어 `dist\WebPad.exe`를 바꿔 놓아요.
+웹 판(1.4.7)은 `index.html` 파일 하나와 `fonts/`로 되어 있어요. 네이티브 판의 검증이 이 파일의 동작을 기준으로 삼아요. 예전 WebView2 exe 소스는 `launcher/`에 남아 있어요. CI는 네이티브 exe만 만들고 위 검증을 돌려요(진짜 키보드·마우스 검증은 빼고). `launcher\build.cmd`는 예전 exe를 `dist\WebPad.exe`에 만들어 네이티브 exe를 덮어쓰니, 예전 판이 필요할 때만 쓰세요.
 
 ```
 node tools\test-format.js   (ABAP·SQL·XML 포맷터 회귀 테스트: tests\format 의 입력과 기대 출력 비교. index.html 과 WebPad.cs 의 버전이 같은지도 확인)
