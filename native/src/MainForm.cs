@@ -27,6 +27,7 @@ public partial class MainForm : Form
     StatusStrip status;
     ToolStripStatusLabel stPath, stPos, stSel, stEol, stSnap, stUpd, stVer;
     ToolStripDropDownButton stEnc, stLang;
+    ToolStripMenuItem mLang; // 오른쪽 위 "언어: ABAP ▾" (1.x 와 같은 자리)
     Label toastLabel;
     System.Windows.Forms.Timer toastTimer, snapTimer, pollTimer, idleTimer;
     ContextMenuStrip tabMenu, editMenu;
@@ -178,8 +179,8 @@ public partial class MainForm : Form
             string id = en[0];
             stEnc.DropDownItems.Add(en[1], null, delegate { SetEncoding(id); });
         }
-        stLang = new ToolStripDropDownButton("일반 텍스트"); stLang.ShowDropDownArrow = false; stLang.ToolTipText = "문법";
-        stLang.DropDownOpening += delegate { FillLangMenu(); };
+        stLang = new ToolStripDropDownButton(""); stLang.ToolTipText = "문법(언어) 고르기";
+        stLang.DropDownOpening += delegate { FillLangMenu(stLang.DropDownItems); };
         stLang.DropDownItems.Add("-");
         stSnap = new ToolStripStatusLabel("임시 저장 대기");
         stUpd = new ToolStripStatusLabel(""); stUpd.Visible = false; stUpd.ToolTipText = "새 버전이 나왔어요. 누르면 업데이트할 수 있어요";
@@ -377,7 +378,11 @@ public partial class MainForm : Form
             mSpaces.Checked = S.spaces; mAutoSave.Checked = S.autoSave; mTrimSave.Checked = S.trimSave; mFinalNl.Checked = S.finalNl; mHidden.Checked = S.showHidden; mUpd.Checked = S.updAuto;
         };
 
-        menu.Items.AddRange(new ToolStripItem[] { f, e, fi, v, j, c, st });
+        mLang = new ToolStripMenuItem("언어 ▾"); mLang.Alignment = ToolStripItemAlignment.Right; mLang.ToolTipText = "문법(언어) 고르기"; mLang.DropDownDirection = ToolStripDropDownDirection.BelowLeft; // 창 밖으로 넘치지 않게
+        mLang.DropDownItems.Add("-"); // 비어 있으면 펼쳐지지 않는다. 펼칠 때 채운다
+        mLang.DropDownOpening += delegate { FillLangMenu(mLang.DropDownItems); };
+
+        menu.Items.AddRange(new ToolStripItem[] { f, e, fi, v, j, c, st, mLang });
         UpdateMenuKeys();
 
         tabMenu = new ContextMenuStrip();
@@ -522,20 +527,21 @@ public partial class MainForm : Form
         }
         stEol.Text = d.Eol == "\n" ? "LF" : "CRLF";
         stEnc.Text = d.Enc == "utf-8" ? "UTF-8" : d.Enc == "utf-8-bom" ? "UTF-8 BOM" : d.Enc == "euc-kr" ? "ANSI (EUC-KR)" : d.Enc == "utf-16be" ? "UTF-16 BE" : "UTF-16 LE";
-        stLang.Text = Langs.Get(d.Lang).Name;
+        string ln = Langs.Get(d.Lang).Name.Replace("&", "&&"); // 사용자 언어 이름에 & 가 들어갈 수 있다
+        if (stLang.Text != ln) { stLang.Text = ln; mLang.Text = "언어: " + ln + " ▾"; }
         Text = (d.Dirty ? "*" : "") + d.Title + " - 웹패드";
     }
 
-    void FillLangMenu()
+    void FillLangMenu(ToolStripItemCollection items)
     {
-        stLang.DropDownItems.Clear();
+        items.Clear();
         foreach (LangDef l in Langs.All)
         {
             string id = l.Id;
-            ToolStripMenuItem it = new ToolStripMenuItem(l.Name);
+            ToolStripMenuItem it = new ToolStripMenuItem(l.Name.Replace("&", "&&"));
             it.Checked = Active != null && Active.Lang == id;
             it.Click += delegate { SetLang(Active, id); };
-            stLang.DropDownItems.Add(it);
+            items.Add(it);
         }
     }
 

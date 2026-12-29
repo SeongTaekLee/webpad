@@ -20,12 +20,12 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("WebPad")]
 [assembly: AssemblyProduct("WebPad")]
 [assembly: AssemblyDescription("웹패드 - 가벼운 코드 편집기")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.0.1.0")]
+[assembly: AssemblyFileVersion("2.0.1.0")]
 
 static class Program
 {
-    public const string Version = "2.0.0";
+    public const string Version = "2.0.1";
     public const string Repo = "https://github.com/SeongTaekLee/webpad";
     public static string Data, Key, ExePath;
     public static bool Restart;      // 업데이트로 exe 를 바꾼 뒤: 창을 닫으면 새 exe 를 켠다

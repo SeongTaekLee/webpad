@@ -861,6 +861,25 @@ public partial class MainForm
         Chk("ABAP: 주석·키워드·문자열이 서로 다른 색", cm != def && kw != def && str != def && cm != kw && kw != str, cm + " " + kw + " " + str + " " + def);
         Chk("한글이 든 줄 뒤에서도 색 위치가 맞음", s.GetStyleAt(s.Lines[1].Position + 22) == cm, s.GetStyleAt(s.Lines[1].Position + 22).ToString());
         Eq("확장자로 문법 고르기", Langs.ForFileName("x.SQL") + "," + Langs.ForFileName("a.json") + "," + Langs.ForFileName("noext"), "sql,json,text");
+        // 언어 고르기: 오른쪽 위 메뉴와 상태 표시줄
+        foreach (ToolStripDropDownItem pick in new ToolStripDropDownItem[] { mLang, stLang })
+        {
+            string where = pick == mLang ? "오른쪽 위 언어 메뉴" : "상태 표시줄 언어";
+            SetLang(d, "abap");
+            Chk(where + ": 지금 언어가 보임", pick.Available && pick.Text.Contains(Langs.Get("abap").Name), pick.Text);
+            pick.ShowDropDown(); Application.DoEvents();
+            if (pick == mLang) Chk("언어 목록이 창 오른쪽 밖으로 넘치지 않음", pick.DropDown.Bounds.Right <= Bounds.Right, pick.DropDown.Bounds + " / " + Bounds);
+            Eq(where + ": 모든 언어가 나옴", pick.DropDownItems.Count, Langs.All.Count());
+            Eq(where + ": 지금 언어에만 체크", string.Join(",", pick.DropDownItems.OfType<ToolStripMenuItem>().Where(x => x.Checked).Select(x => x.Text)), Langs.Get("abap").Name);
+            ToolStripItem sql = pick.DropDownItems.OfType<ToolStripMenuItem>().First(x => x.Text == Langs.Get("sql").Name);
+            sql.PerformClick(); pick.HideDropDown(); Application.DoEvents();
+            Eq(where + ": 고르면 문서 언어가 바뀜", d.Lang, "sql");
+            Chk(where + ": 두 곳 표시가 함께 바뀜", mLang.Text == "언어: " + Langs.Get("sql").Name + " ▾" && stLang.Text == Langs.Get("sql").Name, mLang.Text + " / " + stLang.Text);
+        }
+        Doc other = TDoc("x", "other.txt");
+        Chk("탭을 바꾸면 언어 표시도 바뀜", mLang.Text.Contains(Langs.Get("text").Name), mLang.Text);
+        CloseDoc(other, false); Activate(d); SetLang(d, "abap"); Highlighter.StyleAll(s); Application.DoEvents();
+        Chk("언어 메뉴가 창 오른쪽 끝에 보임", mLang.Placement == ToolStripItemPlacement.Main && mLang.Bounds.Right <= menu.Width && mLang.Bounds.Right > menu.Width - 40, mLang.Bounds + " / " + menu.Width);
         // 테마를 바꾸면 색이 바뀐다
         Color c1 = s.Styles[kw].ForeColor;
         string old = S.theme;
