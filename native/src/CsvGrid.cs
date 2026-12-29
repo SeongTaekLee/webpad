@@ -266,7 +266,10 @@ public class CsvGrid : UserControl
     List<Act> undo = new List<Act>(), redo = new List<Act>();
 
     // ---------- 화면 ----------
-    const int DefaultColW = 80, MaxColW = 360, MinColW = 24;
+    public static float UiScale = 1f;   // 화면 배율 (150% 면 1.5)
+    static int Px(int n) { return (int)Math.Round(n * UiScale); }
+    const int DefaultColW = 80, MinColW = 24;
+    static int MaxColW { get { return Px(360); } }
     Canvas canvas; VScrollBar vbar; HScrollBar hbar; EditBox editor;
     Panel tools; FlowLayoutPanel flow; ComboBox cbDelim; CheckBox chkHeader; Label lblNote; Button btnBack;
     List<Button> toolButtons = new List<Button>();
@@ -327,6 +330,7 @@ public class CsvGrid : UserControl
         Panel backWrap = new Panel(); backWrap.Dock = DockStyle.Right; backWrap.Padding = new Padding(4, 4, 6, 5); backWrap.Width = 150; backWrap.Controls.Add(btnBack); btnBack.Dock = DockStyle.Fill;
         tools.Controls.Add(flow); tools.Controls.Add(backWrap);
 
+        if (UiScale != 1f) tools.Scale(new SizeF(UiScale, UiScale));
         Controls.Add(canvas); Controls.Add(vbar); Controls.Add(hbar); Controls.Add(tools);
         // 도킹 순서: 표시줄(위) → 가로 막대(아래) → 세로 막대(오른쪽) → 표
         tools.SendToBack(); hbar.BringToFront(); vbar.BringToFront(); canvas.BringToFront();
@@ -904,7 +908,7 @@ public class CsvGrid : UserControl
         if (canvas == null) return;
         syncing = true;
         int digits = Math.Max(3, rows.Count.ToString().Length);
-        rnW = Math.Max(44, MeasureText(new string('8', digits), gridFont) + 18);
+        rnW = Math.Max(Px(44), MeasureText(new string('8', digits), gridFont) + Px(18));
         int body = rows.Count - BodyStart, vis = VisibleRows();
         int vmax = Math.Max(0, body - vis + 1); // 끝에서 한 줄 여유
         if (body <= vis) vmax = 0;
@@ -967,7 +971,7 @@ public class CsvGrid : UserControl
                 if (m > w) w = m;
                 if (w >= MaxColW) break;
             }
-            colW.Add(Clamp(w + 18, 48, MaxColW));
+            colW.Add(Clamp(w + Px(18), Px(48), MaxColW));
         }
     }
     static readonly char[] CtlChars = new char[] { '\n', '\r', '\t' };
@@ -1097,7 +1101,7 @@ public class CsvGrid : UserControl
         int w = MeasureText(CsvCodec.ColName(c), boldFont), first = FirstVisibleRow, end = Math.Min(rows.Count, first + 300);
         if (headerRow) w = Math.Max(w, MeasureText(Display(GetCell(0, c)), boldFont));
         for (int r = first; r < end; r++) { string v = GetCell(r, c); if (v.Length > 0) w = Math.Max(w, MeasureText(Display(v.Length > 200 ? v.Substring(0, 200) : v), gridFont)); }
-        colW[c] = Clamp(w + 18, 48, 1200);
+        colW[c] = Clamp(w + Px(18), Px(48), Px(1200));
         UpdateScroll(); canvas.Invalidate();
     }
     void CanvasWheel(MouseEventArgs e)

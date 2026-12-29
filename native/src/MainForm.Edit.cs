@@ -129,8 +129,8 @@ public partial class MainForm
     public Font EditorFont()
     {
         string n = EditorFontName();
-        if (Program.FontLoaded && Program.FontFamily != null && n == Program.BundledFont) { try { return new Font(Program.FontFamily, S.fs); } catch (Exception) { } }
-        return new Font(n, S.fs);
+        if (Program.FontLoaded && Program.FontFamily != null && n == Program.BundledFont) { try { return new Font(Program.FontFamily, S.fs * Ui.Sim); } catch (Exception) { } }
+        return new Font(n, S.fs * Ui.Sim);
     }
 
     // 내장 글꼴을 방금 올렸으면 DirectWrite 가 알아채기까지 0.1초쯤 걸린다. 그 전에 만든 편집기는 다른 글꼴로 그려지므로
@@ -158,7 +158,7 @@ public partial class MainForm
         Scintilla s = d.Sci;
         s.StyleResetDefault();
         Style def = s.Styles[Style.Default];
-        def.Font = EditorFontName(); def.Size = S.fs; def.BackColor = T.Bg; def.ForeColor = T.Ink;
+        def.Font = EditorFontName(); def.SizeF = S.fs * Ui.Sim; def.BackColor = T.Bg; def.ForeColor = T.Ink;
         s.StyleClearAll();
         Highlighter.ApplyColors(s, T.Dark);
         s.Styles[Style.LineNumber].BackColor = T.Panel; s.Styles[Style.LineNumber].ForeColor = T.Muted;
@@ -172,8 +172,8 @@ public partial class MainForm
         s.WhitespaceSize = 2;
 
         s.Margins[0].Type = MarginType.Number; s.Margins[0].Sensitive = true;
-        s.Margins[1].Type = MarginType.Symbol; s.Margins[1].Mask = 1u << BM; s.Margins[1].Sensitive = true; s.Margins[1].Width = Math.Max(10, (int)(S.fs * 1.1)); s.Margins[1].BackColor = T.Panel;
-        s.Margins[2].Type = MarginType.Symbol; s.Margins[2].Mask = Marker.MaskFolders; s.Margins[2].Sensitive = true; s.Margins[2].Width = Math.Max(12, (int)(S.fs * 1.3));
+        s.Margins[1].Type = MarginType.Symbol; s.Margins[1].Mask = 1u << BM; s.Margins[1].Sensitive = true; s.Margins[1].Width = Ui.X(Math.Max(10, (int)(S.fs * 1.1))); s.Margins[1].BackColor = T.Panel;
+        s.Margins[2].Type = MarginType.Symbol; s.Margins[2].Mask = Marker.MaskFolders; s.Margins[2].Sensitive = true; s.Margins[2].Width = Ui.X(Math.Max(12, (int)(S.fs * 1.3)));
         try { s.Margins[1].Type = MarginType.Color; } catch (Exception) { }
         s.Markers[BM].Symbol = MarkerSymbol.Bookmark; s.Markers[BM].SetBackColor(T.Accent); s.Markers[BM].SetForeColor(T.Accent);
         int[] foldMarks = { Marker.Folder, Marker.FolderOpen, Marker.FolderEnd, Marker.FolderMidTail, Marker.FolderOpenMid, Marker.FolderSub, Marker.FolderTail };
@@ -201,7 +201,7 @@ public partial class MainForm
         int digits = Math.Max(3, s.Lines.Count.ToString().Length), have;
         if (numDigits.TryGetValue(d.Id, out have) && have == digits) return;
         numDigits[d.Id] = digits;
-        s.Margins[0].Width = s.TextWidth(Style.LineNumber, new string('9', digits + 1)) + 6;
+        s.Margins[0].Width = s.TextWidth(Style.LineNumber, new string('9', digits + 1)) + Ui.X(6);
     }
 
     // ---------- 화면 갱신 ----------

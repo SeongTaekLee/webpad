@@ -36,7 +36,7 @@ public class TabStrip : Control
         foreach (Doc d in Docs)
         {
             int w = TextRenderer.MeasureText(g, Label(d), Font, new Size(9999, Height), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + Pad * 2 + closeW;
-            w = Math.Max(70, Math.Min(320, w));
+            w = Math.Max(Ui.X(70), Math.Min(Ui.X(320), w));
             rects.Add(new Rectangle(x, 0, w, Height));
             x += w;
         }
@@ -75,7 +75,7 @@ public class TabStrip : Control
                 if (r.Right < 0 || r.Left > Width) continue;
                 bool isAct = d == Active;
                 if (isAct) g.FillRectangle(act, r); else if (d == hover) g.FillRectangle(hov, r);
-                if (isAct) g.FillRectangle(accent, r.Left, 0, r.Width, 2);
+                if (isAct) g.FillRectangle(accent, r.Left, 0, r.Width, Ui.X(2));
                 g.DrawLine(line, r.Right - 1, 4, r.Right - 1, Height - 5);
                 Rectangle tr = new Rectangle(r.Left + Pad, 0, r.Width - Pad * 2 - closeW + 4, Height);
                 Color fore = d.Dirty ? Theme.Dirty : (isAct ? Theme.Ink : Theme.Muted);

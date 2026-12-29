@@ -68,6 +68,16 @@ jobs:
         shell: bash
         run: bash native/tests/selftest.sh dist/WebPad.exe "$RUNNER_TEMP/webpad-st"
 
+      - name: 검증 - 화면 배율 150% 흉내 (메뉴·대화상자가 잘리지 않는지)
+        shell: bash
+        env:
+          WEBPAD_DPI: 144
+        run: |
+          for t in T_Menu T_Dialogs T_Lang T_Settings; do
+            rc=0; WEBPAD_REPO="$GITHUB_WORKSPACE" WEBPAD_ONLY=$t dist/WebPad.exe --data "$RUNNER_TEMP\\webpad-dpi\\$t" --selftest "$RUNNER_TEMP\\dpi-$t.txt" || rc=$?
+            grep -aE "^실패|^결과" "$RUNNER_TEMP/dpi-$t.txt"; [ $rc = 0 ] || exit 1
+          done
+
       - name: 검증 - 사고 상황 각본 (강제 종료, 깨진 임시 저장 목록, 동시 실행)
         shell: bash
         run: bash native/tests/scenarios.sh dist/WebPad.exe "$RUNNER_TEMP/webpad-sc"

@@ -191,6 +191,7 @@ public partial class MainForm
         replaceRow.Controls.AddRange(new Control[] { replaceInput, FlatBtn("바꾸기", ReplaceOne), FlatBtn("모두 바꾸기", ReplaceAll), findHint });
         findBar.Controls.Add(replaceRow);
         findBar.Controls.Add(row1);
+        Ui.Fit(findBar);
         rightPanel.Controls.Add(findBar);
 
         findInput.TextChanged += delegate { RefreshFind(true); };
@@ -454,7 +455,7 @@ public partial class MainForm
         resultsList = new ListView();
         resultsList.Dock = DockStyle.Fill; resultsList.View = View.Details; resultsList.FullRowSelect = true; resultsList.VirtualMode = true; resultsList.HeaderStyle = ColumnHeaderStyle.None;
         resultsList.BorderStyle = System.Windows.Forms.BorderStyle.None; resultsList.MultiSelect = false; resultsList.HideSelection = false;
-        resultsList.Columns.Add("위치", 300); resultsList.Columns.Add("내용", 600);
+        resultsList.Columns.Add("위치", Ui.X(300)); resultsList.Columns.Add("내용", Ui.X(600));
         resultsList.RetrieveVirtualItem += delegate(object o, RetrieveVirtualItemEventArgs e)
         {
             Hit h = hits[e.ItemIndex];
@@ -469,6 +470,7 @@ public partial class MainForm
         resultsList.Resize += fit; resultsList.HandleCreated += fit;
         resultsPanel.Controls.Add(resultsList);
         resultsPanel.Controls.Add(head);
+        Ui.Fit(resultsPanel); Ui.Fit(resultsSplit);
         rightPanel.Controls.Add(resultsSplit);
         rightPanel.Controls.Add(resultsPanel);
     }

@@ -181,7 +181,7 @@ public partial class MainForm
             else { try { mi.Invoke(this, null); } catch (System.Reflection.TargetInvocationException ex) { throw ex.InnerException; } }
             return;
         }
-        T_Basic(); T_Typing(); T_Files(); T_LineOps(); T_Block(); T_Find(); T_Results(); T_Marks(); T_Format(); T_Csv(); T_Compare(); T_Lang(); T_Tabs(); T_Settings(); T_Perf(); T_Privacy();
+        T_Basic(); T_Typing(); T_Files(); T_LineOps(); T_Block(); T_Find(); T_Results(); T_Marks(); T_Format(); T_Csv(); T_Compare(); T_Lang(); T_Menu(); T_Tabs(); T_Settings(); T_Perf(); T_Privacy();
         if (Environment.GetEnvironmentVariable("WEBPAD_SHOTS") != null) T_Shots();
         Phase1Deep();
         PrepareRestore();
@@ -902,6 +902,56 @@ public partial class MainForm
         CloseDoc(d, false);
     }
 
+    // ---------- 메뉴 줄: 바로가기 버튼, 좁은 창, 화면 배율 ----------
+    void T_Menu()
+    {
+        Section("메뉴 줄 · 화면 배율");
+        FormWindowState ws = WindowState; WindowState = FormWindowState.Normal;
+        Rectangle old = Bounds;
+        Rectangle wa = Screen.FromControl(this).WorkingArea;
+        Func<string, ToolStripButton> btn = cmd => quick.OfType<ToolStripButton>().First(b => (string)b.Tag == cmd);
+        Func<bool> langOk = () => mLang.Placement == ToolStripItemPlacement.Main && mLang.Bounds.Left >= 0 && mLang.Bounds.Right <= menu.Width && mLang.Text.EndsWith("▾") &&
+            menu.Items.Cast<ToolStripItem>().Where(x => x.Available && x != mLang).All(x => x.Placement == ToolStripItemPlacement.Main && x.Bounds.Right <= mLang.Bounds.Left);
+        Doc d = TDoc("a b", "m.abap"); SetLang(d, "abap");
+        Bounds = new Rectangle(wa.X, wa.Y, Math.Min(Ui.X(1100), wa.Width), Math.Min(Ui.X(600), wa.Height)); Application.DoEvents();
+        Chk("넓은 창: 바로가기 버튼과 언어가 다 보임", langOk() && quick.All(x => x.Available) && mLang.Text == "언어: ABAP ▾", mLang.Text + " " + mLang.Bounds + " / " + menu.Width);
+        int n = Docs.Count; btn("newDoc").PerformClick(); Application.DoEvents();
+        Chk("바로가기: 새 문서", Docs.Count == n + 1, Docs.Count.ToString());
+        CloseDoc(Active, false); Activate(d);
+        bool side = sidePanel.Visible; btn("toggleSidebar").PerformClick();
+        Chk("바로가기: 탐색기 보이기/숨기기", sidePanel.Visible != side); btn("toggleSidebar").PerformClick();
+        btn("find").PerformClick(); Chk("바로가기: 찾기", findBar.Visible); CloseFind();
+        string f = TFile("quick.txt", "1"); Doc fd = OpenPath(f, true); fd.Sci.Text = "바로가기 저장"; btn("save").PerformClick(); Application.DoEvents();
+        Eq("바로가기: 저장", File.ReadAllText(f), "바로가기 저장"); CloseDoc(fd, false); Activate(d);
+        Chk("바로가기 설명에 단축키가 보임", btn("save").ToolTipText.Contains("Ctrl+S"), btn("save").ToolTipText);
+        // 가장 좁은 창에서 모든 언어 이름
+        Width = MinimumSize.Width; Application.DoEvents();
+        List<string> bad = new List<string>();
+        foreach (LangDef l in Langs.All) { SetLang(d, l.Id); Application.DoEvents(); if (!langOk() || mLang.Text.StartsWith("▾")) bad.Add(l.Name + " " + mLang.Text + " " + mLang.Bounds); }
+        Chk("가장 좁은 창에서도 언어 메뉴가 메뉴와 겹치지 않고 보임 (모든 언어)", bad.Count == 0, string.Join(" | ", bad) + " / " + menu.Width);
+        Chk("좁은 창에서는 바로가기 버튼이 숨음", quick.All(x => !x.Available));
+        SetLang(d, "abap");
+        bool all = true;
+        for (int w = MinimumSize.Width; w <= Math.Min(Ui.X(1100), wa.Width); w += 13) { Width = w; Application.DoEvents(); if (!langOk()) { all = false; Note("너비 " + w + ": " + mLang.Text + " " + mLang.Bounds + " / " + menu.Width); } }
+        Chk("창 너비를 조금씩 바꿔도 언어 메뉴가 늘 보임", all);
+        Chk("다시 넓히면 바로가기 버튼이 돌아옴", quick.All(x => x.Available) && mLang.Text == "언어: ABAP ▾", mLang.Text);
+        // 배율: 글자가 칸보다 크지 않은지
+        OpenFind(true); Application.DoEvents();
+        List<string> cut = new List<string>();
+        foreach (Control c in All(sidePanel).Concat(All(findBar)))
+        {
+            if (!c.Visible || c is TreeView || (c is Label && c.Text == "")) continue;
+            int th = TextRenderer.MeasureText("가Ag", c.Font).Height;      // 실제로 그려지는 글자 높이
+            if (th > c.Height) cut.Add(c.GetType().Name + " " + c.Text + " " + c.Height + "<" + th);
+            if ((c is Button || c is CheckBox) && TextRenderer.MeasureText(c.Text, c.Font).Width > c.Width) cut.Add("너비 " + c.Text);
+        }
+        Chk("탐색기·찾기 막대의 글자가 잘리지 않음", cut.Count == 0, string.Join(" | ", cut));
+        Chk("탭 높이가 글자보다 큼", tabs.Height > tabs.Font.Height);
+        CloseFind();
+        int sw = S.side; Chk("탐색기 너비는 배율에 맞춤", Math.Abs(sidePanel.Width - Ui.X(Math.Max(120, sw))) <= 1, sidePanel.Width + " / " + sw + " × " + Ui.Scale);
+        CloseDoc(d, false); Bounds = old; WindowState = ws; Application.DoEvents();
+    }
+
     // ---------- 탭 ----------
     void T_Tabs()
     {
@@ -929,7 +979,7 @@ public partial class MainForm
         Section("설정 · 단축키");
         Doc d = TDoc("\tx");
         int fs = S.fs;
-        Run("fontUp"); Chk("글꼴 크게", S.fs == fs + 1 && Math.Abs(d.Sci.Styles[Style.Default].SizeF - (fs + 1)) < 0.01f, d.Sci.Styles[Style.Default].SizeF.ToString());
+        Run("fontUp"); Chk("글꼴 크게", S.fs == fs + 1 && Math.Abs(d.Sci.Styles[Style.Default].SizeF - (fs + 1) * Ui.Sim) < 0.01f, d.Sci.Styles[Style.Default].SizeF.ToString());
         Run("fontDown"); Eq("글꼴 작게", S.fs, fs);
         S.fs = 20; Run("fontReset"); Eq("글꼴 기본 크기", S.fs, 11);
         S.fs = fs; ApplyEditorSettingsAll();

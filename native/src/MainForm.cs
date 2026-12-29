@@ -27,6 +27,7 @@ public partial class MainForm : Form
     StatusStrip status;
     ToolStripStatusLabel stPath, stPos, stSel, stEol, stSnap, stUpd, stVer;
     ToolStripDropDownButton stEnc, stLang;
+    List<ToolStripItem> quick = new List<ToolStripItem>(); // 메뉴 옆 바로가기 버튼
     ToolStripMenuItem mLang; // 오른쪽 위 "언어: ABAP ▾" (1.x 와 같은 자리)
     Label toastLabel;
     System.Windows.Forms.Timer toastTimer, snapTimer, pollTimer, idleTimer;
@@ -44,7 +45,7 @@ public partial class MainForm : Form
         T = Theme.For(S.theme);
         Text = "웹패드";
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
-        uiFont = new Font("맑은 고딕", 9f);
+        uiFont = new Font("맑은 고딕", 9f * Ui.Sim);
         Font = uiFont;
         StartPosition = FormStartPosition.Manual;
         KeyPreview = true;
@@ -162,9 +163,9 @@ public partial class MainForm : Form
         tabs.Reordered += delegate { MarkSession(); };
         rightPanel.Controls.Add(tabs);
 
-        sidePanel = new Panel(); sidePanel.Dock = DockStyle.Left; sidePanel.Width = Math.Max(120, S.side);
-        sideSplit = new Splitter(); sideSplit.Dock = DockStyle.Left; sideSplit.Width = 4; sideSplit.MinSize = 120;
-        sideSplit.SplitterMoved += delegate { S.side = sidePanel.Width; S.Save(); };
+        sidePanel = new Panel(); sidePanel.Dock = DockStyle.Left; sidePanel.Width = Ui.X(Math.Max(120, S.side));   // S.side 는 100% 기준 너비
+        sideSplit = new Splitter(); sideSplit.Dock = DockStyle.Left; sideSplit.Width = Ui.X(4); sideSplit.MinSize = Ui.X(120);
+        sideSplit.SplitterMoved += delegate { S.side = (int)Math.Round(sidePanel.Width / Ui.Scale); S.Save(); };
         BuildSidebar();
 
         status = new StatusStrip(); status.SizingGrip = false; status.ShowItemToolTips = true;
@@ -190,8 +191,8 @@ public partial class MainForm : Form
         status.Items.AddRange(new ToolStripItem[] { stPath, stPos, stSel, stEol, stEnc, stLang, stSnap, stUpd, stVer });
 
         menu = new MenuStrip();
-        toastLabel = new Label(); toastLabel.AutoSize = true; toastLabel.Visible = false; toastLabel.Padding = new Padding(12, 8, 12, 8);
-        toastLabel.MaximumSize = new Size(700, 0);
+        toastLabel = new Label(); toastLabel.AutoSize = true; toastLabel.Visible = false; toastLabel.Padding = new Padding(Ui.X(12), Ui.X(8), Ui.X(12), Ui.X(8));
+        toastLabel.MaximumSize = new Size(Ui.X(700), 0);
         toastTimer = new System.Windows.Forms.Timer(); toastTimer.Tick += delegate { toastTimer.Stop(); toastLabel.Visible = false; };
 
         Controls.Add(rightPanel);
@@ -214,7 +215,7 @@ public partial class MainForm : Form
         toastLabel.BackColor = err ? T.Danger : (T.Dark ? Color.FromArgb(70, 74, 82) : Color.FromArgb(50, 54, 60));
         toastLabel.ForeColor = Color.White;
         toastLabel.Visible = true;
-        toastLabel.Location = new Point(Math.Max(8, (ClientSize.Width - toastLabel.Width) / 2), ClientSize.Height - status.Height - toastLabel.Height - 18);
+        toastLabel.Location = new Point(Math.Max(8, (ClientSize.Width - toastLabel.Width) / 2), ClientSize.Height - status.Height - toastLabel.Height - Ui.X(18));
         toastLabel.BringToFront();
         toastTimer.Stop(); toastTimer.Interval = err ? 4200 : 2200; toastTimer.Start();
     }
@@ -382,7 +383,18 @@ public partial class MainForm : Form
         mLang.DropDownItems.Add("-"); // 비어 있으면 펼쳐지지 않는다. 펼칠 때 채운다
         mLang.DropDownOpening += delegate { FillLangMenu(mLang.DropDownItems); };
 
-        menu.Items.AddRange(new ToolStripItem[] { f, e, fi, v, j, c, st, mLang });
+        // 바로가기 버튼 (1.x 와 같은 자리·순서)
+        quick.Add(new ToolStripSeparator());
+        quick.Add(Quick("📁", "toggleSidebar", "탐색기 보이기/숨기기"));
+        quick.Add(Quick("새 문서", "newDoc", "새 문서"));
+        quick.Add(Quick("저장", "save", "저장"));
+        quick.Add(Quick("찾기", "find", "찾기"));
+
+        menu.Items.AddRange(new ToolStripItem[] { f, e, fi, v, j, c, st });
+        menu.Items.AddRange(quick.ToArray());
+        menu.Items.Add(mLang);
+        menu.ShowItemToolTips = true;
+        menu.SizeChanged += delegate { FitMenu(); };
         UpdateMenuKeys();
 
         tabMenu = new ContextMenuStrip();
@@ -390,10 +402,47 @@ public partial class MainForm : Form
         editMenu.Opening += delegate { FillEditMenu(); };
     }
 
+    ToolStripButton Quick(string text, string cmd, string tip)
+    {
+        ToolStripButton b = new ToolStripButton(text);
+        b.DisplayStyle = ToolStripItemDisplayStyle.Text; b.Tag = cmd; b.AccessibleName = tip; b.ToolTipText = tip;
+        b.Click += delegate { Run(cmd); };
+        return b;
+    }
+
+    // 창이 좁으면 언어 이름을 줄이고, 그래도 좁으면 바로가기 버튼을 숨긴다. 언어 메뉴는 늘 보이게 한다
+    bool fitting;
+    void FitMenu()
+    {
+        if (fitting || mLang == null || mLang.Owner == null || menu.Width < 10) return;
+        fitting = true;
+        menu.SuspendLayout();
+        try
+        {
+            string name = Active != null ? Langs.Get(Active.Lang).Name : "";
+            string cut = name.Length > 7 ? name.Substring(0, 6).TrimEnd() + "…" : name;
+            string[] texts = { "언어: " + name + " ▾", name + " ▾", name + " ▾", cut + " ▾" };
+            for (int i = 0; i < texts.Length; i++)
+            {
+                mLang.Text = texts[i].Replace("&", "&&");      // 사용자 언어 이름에 & 가 들어갈 수 있다
+                foreach (ToolStripItem q in quick) q.Available = i < 2;
+                int need = 0;
+                foreach (ToolStripItem it in menu.Items) if (it.Available) need += it.GetPreferredSize(Size.Empty).Width + it.Margin.Horizontal;
+                if (need + 2 <= menu.DisplayRectangle.Width) break;
+            }
+        }
+        finally { menu.ResumeLayout(); fitting = false; }
+    }
+
     // 메뉴 오른쪽에 지금 단축키를 보여준다 (실제 키 처리는 ProcessCmdKey 가 한다)
     public void UpdateMenuKeys()
     {
-        foreach (ToolStripMenuItem top in menu.Items) SetKeys(top.DropDownItems);
+        foreach (ToolStripMenuItem top in menu.Items.OfType<ToolStripMenuItem>()) SetKeys(top.DropDownItems);
+        foreach (ToolStripButton b in quick.OfType<ToolStripButton>())
+        {
+            string k = Keymap.First(S, (string)b.Tag);
+            b.ToolTipText = b.AccessibleName + (k == "" ? "" : " (" + k + ")");
+        }
     }
 
     void SetKeys(ToolStripItemCollection items)
@@ -528,7 +577,7 @@ public partial class MainForm : Form
         stEol.Text = d.Eol == "\n" ? "LF" : "CRLF";
         stEnc.Text = d.Enc == "utf-8" ? "UTF-8" : d.Enc == "utf-8-bom" ? "UTF-8 BOM" : d.Enc == "euc-kr" ? "ANSI (EUC-KR)" : d.Enc == "utf-16be" ? "UTF-16 BE" : "UTF-16 LE";
         string ln = Langs.Get(d.Lang).Name.Replace("&", "&&"); // 사용자 언어 이름에 & 가 들어갈 수 있다
-        if (stLang.Text != ln) { stLang.Text = ln; mLang.Text = "언어: " + ln + " ▾"; }
+        if (stLang.Text != ln) { stLang.Text = ln; FitMenu(); }
         Text = (d.Dirty ? "*" : "") + d.Title + " - 웹패드";
     }
 
@@ -638,6 +687,7 @@ public partial class MainForm : Form
         BackColor = T.Panel; ForeColor = T.Ink;
         DarkTitle(this, T.Dark);
         MenuRenderer r = new MenuRenderer(T);
+        if (Ui.Sim != 1f) { Font big = new Font(SystemFonts.MenuFont.FontFamily, SystemFonts.MenuFont.SizeInPoints * Ui.Sim); menu.Font = status.Font = tabMenu.Font = editMenu.Font = big; }
         menu.Renderer = r; status.Renderer = r; tabMenu.Renderer = r; editMenu.Renderer = r;
         menu.BackColor = T.Panel; menu.ForeColor = T.Ink;
         status.BackColor = T.Panel; status.ForeColor = T.Muted;
@@ -695,8 +745,9 @@ public partial class MainForm : Form
 
     void LoadBounds()
     {
-        Size = new Size(1200, 800);
         Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+        MinimumSize = new Size(Math.Min(Ui.X(530), wa.Width), Math.Min(Ui.X(300), wa.Height));   // 메뉴와 언어 이름이 들어가는 너비
+        Size = new Size(Math.Min(Ui.X(1200), wa.Width), Math.Min(Ui.X(800), wa.Height));
         Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + (wa.Height - Height) / 2);
         try
         {

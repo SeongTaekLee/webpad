@@ -187,6 +187,8 @@ public class DiffView : UserControl
     /// <summary>"좌우 바꾸기". 구독자가 없으면 컨트롤이 스스로 좌우를 바꿔 다시 비교한다.</summary>
     public event EventHandler SwapRequested;
 
+    public static float UiScale = 1f;   // 화면 배율 (150% 면 1.5)
+
     public DiffView()
     {
         viewFont = new Font("Consolas", 10f);
@@ -204,6 +206,7 @@ public class DiffView : UserControl
         AddButton("좌우 바꾸기", delegate { if (SwapRequested != null) SwapRequested(this, EventArgs.Empty); else Swap(); });
         AddButton("비교 닫기", delegate { if (CloseRequested != null) CloseRequested(this, EventArgs.Empty); });
         bar.Controls.Add(flowL); bar.Controls.Add(flowR);
+        if (UiScale != 1f) bar.Scale(new SizeF(UiScale, UiScale));
 
         left = new Scintilla(); right = new Scintilla();
         SetupPane(left, false); SetupPane(right, true);

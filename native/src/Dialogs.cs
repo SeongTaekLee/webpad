@@ -38,9 +38,18 @@ public static class Dialogs
         return p;
     }
 
+    // 화면 배율에 맞추고, 작은 화면에서는 화면보다 커지지 않게 한다 (안의 목록·글 상자가 따라 줄어든다)
+    static void FitScreen(MainForm owner, Form f)
+    {
+        Ui.Fit(f);
+        Rectangle wa = Screen.FromControl(owner).WorkingArea;
+        if (f.Width > wa.Width || f.Height > wa.Height) f.Size = new Size(Math.Min(f.Width, wa.Width), Math.Min(f.Height, wa.Height));
+    }
+
     static void Finish(MainForm owner, Form f)
     {
         MainForm.ThemeControls(f, owner.T);
+        FitScreen(owner, f);
         f.HandleCreated += delegate { MainForm.DarkTitle(f, owner.T.Dark); };
     }
 
@@ -192,7 +201,7 @@ public static class Dialogs
         {
             ListView lv = new ListView();
             lv.Dock = DockStyle.Fill; lv.View = View.Details; lv.FullRowSelect = true; lv.MultiSelect = false; lv.HideSelection = false; lv.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            lv.Columns.Add("명령", 340); lv.Columns.Add("단축키", 260);
+            lv.Columns.Add("명령", Ui.X(340)); lv.Columns.Add("단축키", Ui.X(260));
             Action fill = delegate
             {
                 int sel = lv.SelectedIndices.Count > 0 ? lv.SelectedIndices[0] : -1;
@@ -272,6 +281,7 @@ public static class Dialogs
             Label l = new Label(); l.Dock = DockStyle.Fill; l.TextAlign = ContentAlignment.MiddleCenter;
             l.Text = label + "\n\n새 단축키를 누르세요 (Esc: 취소)";
             f.Controls.Add(l);
+            FitScreen(owner, f);
             return f.ShowDialog(owner) == DialogResult.OK ? f.Result : null;
         }
     }
@@ -283,7 +293,7 @@ public static class Dialogs
         Process p = Process.GetCurrentProcess();
         sb.AppendLine("웹패드 " + Program.Version + " · 네이티브(Scintilla) · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         sb.AppendLine(Environment.OSVersion + " · .NET " + Environment.Version + " · " + (Environment.Is64BitProcess ? "64비트" : "32비트"));
-        sb.AppendLine("메모리 " + (p.PrivateMemorySize64 / 1024 / 1024) + "MB · 창 " + owner.Width + "x" + owner.Height + " · 글꼴 " + owner.EditorFontName() + " " + owner.S.fs + "pt · 테마 " + (owner.T.Dark ? "어둡게" : "밝게"));
+        sb.AppendLine("메모리 " + (p.PrivateMemorySize64 / 1024 / 1024) + "MB · 창 " + owner.Width + "x" + owner.Height + " · 배율 " + (int)Math.Round(Ui.Scale * 100) + "% · 글꼴 " + owner.EditorFontName() + " " + owner.S.fs + "pt · 테마 " + (owner.T.Dark ? "어둡게" : "밝게"));
         sb.AppendLine();
         sb.AppendLine("[열린 탭]");
         int i = 0;

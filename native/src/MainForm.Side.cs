@@ -44,6 +44,7 @@ public partial class MainForm
         treeExt.TextChanged += delegate { treeTimer.Stop(); treeTimer.Start(); };
         treeTextOnly.CheckedChanged += delegate { S.treeTextOnly = treeTextOnly.Checked; S.Save(); RefreshTree(); };
 
+        Ui.Fit(head); Ui.Fit(treeTitle); Ui.Fit(filt); tree.Indent = Ui.X(tree.Indent);
         sidePanel.Controls.Add(tree);
         sidePanel.Controls.Add(filt);
         sidePanel.Controls.Add(treeTitle);

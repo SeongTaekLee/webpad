@@ -5,6 +5,8 @@
 EXE="$1"; WORK="$2"
 [ -x "$EXE" ] || { echo "exe 가 없어요: $EXE"; exit 2; }
 mkdir -p "$WORK"; WW=$(cygpath -w "$WORK")
+# 같은 작업 폴더로 다시 돌려도 앞 실행의 탭이 섞이지 않게, 이 각본이 만드는 것만 지운다
+for k in k1 k2 k3 k4 k5 m1 o1 l1; do rm -rf "$WORK/$k" "$WORK/$k"-*.txt; done; rm -rf "$WORK/m1f"
 PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); echo "통과  $1"; }
 bad()  { FAIL=$((FAIL+1)); echo "실패  $1  →  $2"; }
