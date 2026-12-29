@@ -1,6 +1,7 @@
 @echo off
 rem Build the native WebPad.exe (Scintilla) with the C# compiler that ships with Windows (.NET Framework 4, C# 5).
 rem Needs the Scintilla5.NET package unpacked in native\scintilla (see native\get-scintilla.cmd).
+rem Needs the D2Coding font in native\d2coding (see native\get-d2coding.cmd).
 rem Usage: native\build.cmd [output-dir]   (default: dist)
 setlocal
 cd /d "%~dp0.."
@@ -22,6 +23,8 @@ if not exist "%OUT%" mkdir "%OUT%"
   /resource:%SC%\runtimes\win-x86\native\Lexilla.dll,native/x86/Lexilla.dll ^
   /resource:%SC%\runtimes\win-arm64\native\Scintilla.dll,native/arm64/Scintilla.dll ^
   /resource:%SC%\runtimes\win-arm64\native\Lexilla.dll,native/arm64/Lexilla.dll ^
+  /resource:native\d2coding\D2Coding.ttf,font/D2Coding.ttf ^
+  /resource:native\d2coding\OFL.txt,font/D2Coding-OFL.txt ^
   /out:%OUT%\WebPad.exe native\src\*.cs
 if errorlevel 1 exit /b 1
 rem Release zip holding only the exe: browsers block a bare unsigned exe more often than a zip.

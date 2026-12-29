@@ -37,6 +37,16 @@ static class Program
 
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibrary(string path);
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern int AddFontResourceEx(string file, uint flags, IntPtr reserved);
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)] static extern bool RemoveFontResourceEx(string file, uint flags, IntPtr reserved);
+
+    // 내장 글꼴 (D2Coding, SIL OFL 1.1). PC 에 설치돼 있지 않으면 켜져 있는 동안만 올려서 쓴다.
+    public static string BundledFont = "D2Coding";
+    public static bool FontLoaded;       // 내장 글꼴을 이 프로세스가 올렸다 (설치된 것을 쓰는 경우는 false)
+    public static bool FontPending;      // 올렸지만 DirectWrite 가 아직 알아채지 못했을 수 있다 (편집기에서 확인될 때까지)
+    public static System.Drawing.FontFamily FontFamily;   // GDI+ 로 그릴 때 쓰는 내장 글꼴
+    static System.Drawing.Text.PrivateFontCollection fontPfc;
+    static string fontFile;
 
     [STAThread]
     static int Main(string[] args)
@@ -70,6 +80,7 @@ static class Program
             if (!LockData(updated)) return 0;
 
             Extract();
+            try { LoadFont(); } catch (Exception ex) { Log.Error("내장 글꼴", ex); }
             try { SetProcessDPIAware(); } catch (Exception) { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -82,6 +93,7 @@ static class Program
                 try { if (Form != null && !Form.IsDisposed) Form.EmergencySave(); } catch (Exception) { }
             };
             Run(files);
+            UnloadFont();
             GC.KeepAlive(mutex);
             if (Restart)
             {
@@ -141,6 +153,29 @@ static class Program
         }
     }
 
+    // 내장 글꼴을 올린다. 같은 이름의 글꼴이 PC 에 설치돼 있으면 그것을 쓰고 올리지 않는다.
+    // Scintilla 의 DirectWrite 그리기는 이 프로세스만 보는 글꼴(FR_PRIVATE)을 찾지 못해서, 로그인한 동안 다른 프로그램에도 보이는 방식으로 올린다.
+    // 끌 때 내린다 (강제 종료되면 로그아웃할 때까지 남는다. 파일은 WebPad_data 안의 것 그대로).
+    static void LoadFont()
+    {
+        string file = Path.Combine(LibDir, "fonts", "D2Coding.ttf");
+        // 검증용: WEBPAD_FONT_TEST=글꼴파일|글꼴이름 이면 그 글꼴을 내장 글꼴 자리에 쓴다 (설치 안 된 글꼴로 시험)
+        string test = Environment.GetEnvironmentVariable("WEBPAD_FONT_TEST");
+        if (!string.IsNullOrEmpty(test) && test.IndexOf('|') > 0) { file = test.Substring(0, test.IndexOf('|')); BundledFont = test.Substring(test.IndexOf('|') + 1); }
+        if (!File.Exists(file)) { BundledFont = null; return; }
+        using (System.Drawing.Text.InstalledFontCollection fc = new System.Drawing.Text.InstalledFontCollection())
+            foreach (System.Drawing.FontFamily f in fc.Families) if (string.Equals(f.Name, BundledFont, StringComparison.OrdinalIgnoreCase)) return;
+        if (AddFontResourceEx(file, 0, IntPtr.Zero) == 0) { BundledFont = null; return; }
+        fontFile = file; FontLoaded = true; FontPending = true;
+        try { fontPfc = new System.Drawing.Text.PrivateFontCollection(); fontPfc.AddFontFile(file); if (fontPfc.Families.Length > 0) FontFamily = fontPfc.Families[0]; } catch (Exception) { FontFamily = null; }
+    }
+
+    static void UnloadFont()
+    {
+        try { if (fontFile != null) RemoveFontResourceEx(fontFile, 0, IntPtr.Zero); } catch (Exception) { }
+        fontFile = null;
+    }
+
     // 이 프로세스가 실제로 도는 방식에 맞는 DLL 을 고른다 (ARM 윈도우에서 x86 으로 도는 경우는 x86)
     static string Arch()
     {
@@ -176,6 +211,7 @@ static class Program
             string target;
             if (name == "lib/Scintilla.NET.dll") target = Path.Combine(LibDir, "Scintilla.NET.dll");
             else if (name.StartsWith(nat)) target = Path.Combine(natDir, name.Substring(nat.Length));
+            else if (name.StartsWith("font/")) target = Path.Combine(LibDir, "fonts", name.Substring(5));
             else continue;
             Directory.CreateDirectory(Path.GetDirectoryName(target));
             byte[] data;

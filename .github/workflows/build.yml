@@ -34,6 +34,10 @@ jobs:
         shell: cmd
         run: native\get-scintilla.cmd
 
+      - name: D2Coding 글꼴 받기
+        shell: cmd
+        run: native\get-d2coding.cmd
+
       - name: exe + zip 빌드
         shell: cmd
         run: native\build.cmd

@@ -254,6 +254,15 @@ public partial class MainForm
         Chk("처음에 빈 탭 하나", Docs.Count == 1 && Active != null && Active.Sci != null && Active.Text == "");
         Chk("편집기가 보이고 크기가 잡힘", Active.Sci.Visible && Active.Sci.Width > 200 && Active.Sci.Height > 200, Active.Sci.Size.ToString());
         Chk("편집기 글꼴이 고정폭", TextRenderer.MeasureText("iiii", EditorFont()).Width == TextRenderer.MeasureText("WWWW", EditorFont()).Width, EditorFontName());
+        if (Program.BundledFont != null)
+        {
+            Chk("글꼴을 고르지 않으면 내장 글꼴", S.font != "" || EditorFontName() == Program.BundledFont, EditorFontName());
+            for (int i = 0; i < 60 && Program.FontPending; i++) Pump(100);
+            Scintilla fs0 = Active.Sci;
+            Chk("편집기가 내장 글꼴로 그림 (영문 고정폭, 한글은 영문 두 칸)", !Program.FontPending && fs0.TextWidth(Style.Default, "iiii") == fs0.TextWidth(Style.Default, "WWWW") && fs0.TextWidth(Style.Default, "한글") == fs0.TextWidth(Style.Default, "WWWW"),
+                fs0.TextWidth(Style.Default, "iiii") + "/" + fs0.TextWidth(Style.Default, "WWWW") + "/" + fs0.TextWidth(Style.Default, "한글") + (Program.FontLoaded ? " 올림" : " 설치됨"));
+            Chk("표·목록에 쓰는 글꼴도 같은 글꼴", EditorFont().Name == Program.BundledFont, EditorFont().Name);
+        }
         Note("글꼴 " + EditorFontName() + " · " + (Environment.Is64BitProcess ? "64비트" : "32비트"));
         Chk("버전 표시", stVer.Text.Contains(Program.Version), stVer.Text);
         string t = "가나다 ABC\r\n둘째 줄 😀 漢字\r\n\t탭";

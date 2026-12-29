@@ -24,7 +24,9 @@ public partial class MainForm
             HashSet<string> have = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             using (InstalledFontCollection fc = new InstalledFontCollection()) foreach (FontFamily f in fc.Families) have.Add(f.Name);
             installedFonts = new List<string>();
-            foreach (string n in new[] { "나눔고딕코딩", "NanumGothicCoding", "D2Coding", "D2Coding ligature", "Consolas", "Cascadia Mono", "Cascadia Code", "굴림체", "돋움체", "맑은 고딕", "Courier New" })
+            // 내장 글꼴이 맨 앞: 글꼴을 고르지 않았으면 이것을 쓴다
+            if (Program.BundledFont != null) { installedFonts.Add(Program.BundledFont); have.Add(Program.BundledFont); }
+            foreach (string n in new[] { "D2Coding", "나눔고딕코딩", "NanumGothicCoding", "D2Coding ligature", "Consolas", "Cascadia Mono", "Cascadia Code", "굴림체", "돋움체", "맑은 고딕", "Courier New" })
                 if (have.Contains(n) && !installedFonts.Contains(n)) installedFonts.Add(n);
             if (installedFonts.Count == 0) installedFonts.Add("Courier New");
         }
@@ -124,7 +126,32 @@ public partial class MainForm
         if (diffView != null) ThemeDiff();
     }
 
-    public Font EditorFont() { return new Font(EditorFontName(), S.fs); }
+    public Font EditorFont()
+    {
+        string n = EditorFontName();
+        if (Program.FontLoaded && Program.FontFamily != null && n == Program.BundledFont) { try { return new Font(Program.FontFamily, S.fs); } catch (Exception) { } }
+        return new Font(n, S.fs);
+    }
+
+    // 내장 글꼴을 방금 올렸으면 DirectWrite 가 알아채기까지 0.1초쯤 걸린다. 그 전에 만든 편집기는 다른 글꼴로 그려지므로
+    // 고정폭으로 재어질 때까지(=내장 글꼴이 잡힐 때까지) 설정을 다시 건다.
+    Timer fontRetry; int fontTries;
+    bool FontResolved(Scintilla s) { return s.TextWidth(Style.Default, "iiiiiiii") == s.TextWidth(Style.Default, "WWWWWWWW"); }
+    void CheckBundledFont(Scintilla s)
+    {
+        if (!Program.FontPending || EditorFontName() != Program.BundledFont) return;
+        if (FontResolved(s)) { Program.FontPending = false; if (fontRetry != null) { fontRetry.Stop(); fontRetry.Dispose(); fontRetry = null; ApplyEditorSettingsAll(); } return; }
+        if (fontRetry != null) return;
+        fontTries = 0;
+        fontRetry = new Timer(); fontRetry.Interval = 60;
+        fontRetry.Tick += delegate
+        {
+            if (++fontTries > 80) { Program.FontPending = false; fontRetry.Stop(); fontRetry.Dispose(); fontRetry = null; return; }
+            Doc a = Active;
+            if (a != null && a.Sci != null && !a.Sci.IsDisposed) ConfigureEditor(a);
+        };
+        fontRetry.Start();
+    }
 
     void ConfigureEditor(Doc d)
     {
@@ -164,6 +191,7 @@ public partial class MainForm
         s.ViewEol = S.showWs;
         numDigits.Remove(d.Id);
         UpdateNumberMargin(d);
+        CheckBundledFont(s);
     }
 
     Dictionary<int, int> numDigits = new Dictionary<int, int>();

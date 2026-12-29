@@ -74,6 +74,7 @@ exe(2.0)는 `native/src`에 있고, 윈도우에 기본으로 있는 C# 컴파�
 
 ```
 native\get-scintilla.cmd    (Scintilla5.NET 받기, 한 번만)
+native\get-d2coding.cmd     (D2Coding 글꼴 받기, 한 번만)
 native\build.cmd            (dist\WebPad.exe 와 배포용 dist\WebPad.zip 생성)
 ```
 
@@ -99,7 +100,8 @@ launcher\build.cmd          (dist\WebPad.exe 와 배포용 dist\WebPad.zip 생�
 
 ## 사용한 것
 
-- 글꼴: [나눔고딕코딩](https://github.com/google/fonts/tree/main/ofl/nanumgothiccoding) (SIL Open Font License, `fonts/OFL.txt`)
+- 글꼴(2.0 실행 파일): [D2Coding](https://github.com/naver/d2-coding-font) 1.4.0 보통 굵기 (NAVER, SIL Open Font License 1.1). exe 안에 들어 있고, 라이선스 글은 글꼴과 함께 `WebPad_data\lib\<버전>\fonts`에 풀려요. PC에 D2Coding이 없으면 웹패드가 켜져 있는 동안만 올려서 쓰고(그동안 다른 프로그램의 글꼴 목록에도 보일 수 있어요), 끄면 내려요. PC에 설치하지는 않아요.
+- 글꼴(웹 판): [나눔고딕코딩](https://github.com/google/fonts/tree/main/ofl/nanumgothiccoding) (SIL Open Font License, `fonts/OFL.txt`)
 - ABAP 키워드: [Notepad++ userDefinedLanguages](https://github.com/notepad-plus-plus/userDefinedLanguages)의 ABAP 정의 3종을 합쳤어요
 - 실행 파일(2.0): [Scintilla5.NET](https://www.nuget.org/packages/Scintilla5.NET) (MIT) 와 그 안의 [Scintilla·Lexilla](https://www.scintilla.org/) (Historical Permission Notice and Disclaimer)
 - 실행 파일(1.x): [Microsoft WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2)
