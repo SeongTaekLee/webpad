@@ -310,7 +310,7 @@ public class CsvGrid : UserControl
 
         tools = new Panel(); tools.Dock = DockStyle.Top; tools.Height = 34;
         tools.Paint += delegate(object s, PaintEventArgs e) { using (Pen p = new Pen(cLine)) e.Graphics.DrawLine(p, 0, tools.Height - 1, tools.Width, tools.Height - 1); };
-        flow = new FlowLayoutPanel(); flow.Dock = DockStyle.Fill; flow.WrapContents = false; flow.Padding = new Padding(6, 4, 0, 0);
+        flow = new FlowLayoutPanel(); flow.Padding = new Padding(6, 4, 0, 0);
         AddToolButton("행 추가", delegate { csvAddRow(); });
         AddToolButton("행 삭제", delegate { csvDelRow(); });
         AddToolButton("열 추가", delegate { csvAddCol(); });
@@ -324,13 +324,14 @@ public class CsvGrid : UserControl
         chkHeader.CheckedChanged += delegate { if (!syncing) { HeaderRow = chkHeader.Checked; canvas.Focus(); } };
         flow.Controls.Add(chkHeader);
         lblNote = new Label(); lblNote.AutoSize = true; lblNote.Margin = new Padding(10, 6, 2, 0); flow.Controls.Add(lblNote);
-        btnBack = new NoFocusButton(); btnBack.Text = "텍스트로 돌아가기"; btnBack.FlatStyle = FlatStyle.Flat; btnBack.AutoSize = true; btnBack.Dock = DockStyle.Right;
+        btnBack = new NoFocusButton(); btnBack.Text = "텍스트로 돌아가기"; btnBack.FlatStyle = FlatStyle.Flat; btnBack.AutoSize = true; btnBack.AutoSizeMode = AutoSizeMode.GrowAndShrink; btnBack.Margin = new Padding(2, 0, 2, 0); btnBack.Padding = new Padding(4, 1, 4, 1);
         btnBack.Click += delegate { CommitEdit(); if (BackToTextRequested != null) BackToTextRequested(this, EventArgs.Empty); };
         toolButtons.Add(btnBack);
-        Panel backWrap = new Panel(); backWrap.Dock = DockStyle.Right; backWrap.Padding = new Padding(4, 4, 6, 5); backWrap.Width = 150; backWrap.Controls.Add(btnBack); btnBack.Dock = DockStyle.Fill;
+        FlowLayoutPanel backWrap = new FlowLayoutPanel(); backWrap.Padding = new Padding(0, 4, 6, 0); backWrap.Controls.Add(btnBack);
         tools.Controls.Add(flow); tools.Controls.Add(backWrap);
 
         if (UiScale != 1f) tools.Scale(new SizeF(UiScale, UiScale));
+        new ToolRow(tools, flow, backWrap, tools.Height, Px(4));
         Controls.Add(canvas); Controls.Add(vbar); Controls.Add(hbar); Controls.Add(tools);
         // 도킹 순서: 표시줄(위) → 가로 막대(아래) → 세로 막대(오른쪽) → 표
         tools.SendToBack(); hbar.BringToFront(); vbar.BringToFront(); canvas.BringToFront();

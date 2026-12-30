@@ -14,8 +14,8 @@ echo == 원본 JS 기준 결과 만들기
 node "%HERE%js-ref.js" || exit /b 1
 
 echo == 빌드
-"%CSC%" /nologo /codepage:65001 /target:exe /out:"%OUT%\CsvGridTest.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "%SRC%\CsvGrid.cs" "%HERE%CsvGridTest.cs" || exit /b 1
-"%CSC%" /nologo /codepage:65001 /target:exe /out:"%OUT%\DiffViewTest.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:"%SCI%\lib\net462\Scintilla.NET.dll" "%SRC%\DiffView.cs" "%HERE%DiffViewTest.cs" || exit /b 1
+"%CSC%" /nologo /codepage:65001 /target:exe /out:"%OUT%\CsvGridTest.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll "%SRC%\CsvGrid.cs" "%SRC%\ToolRow.cs" "%HERE%CsvGridTest.cs" || exit /b 1
+"%CSC%" /nologo /codepage:65001 /target:exe /out:"%OUT%\DiffViewTest.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:"%SCI%\lib\net462\Scintilla.NET.dll" "%SRC%\DiffView.cs" "%SRC%\ToolRow.cs" "%HERE%DiffViewTest.cs" || exit /b 1
 
 rem Scintilla.NET 은 관리 DLL 옆의 runtimes\win-x64\native 에서 Scintilla.dll / Lexilla.dll 을 찾는다
 copy /y "%SCI%\lib\net462\Scintilla.NET.dll" "%OUT%\" >nul

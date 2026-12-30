@@ -194,19 +194,20 @@ public class DiffView : UserControl
         viewFont = new Font("Consolas", 10f);
         bar = new Panel(); bar.Dock = DockStyle.Top; bar.Height = 34;
         bar.Paint += delegate(object s, PaintEventArgs e) { using (Pen p = new Pen(cLine)) e.Graphics.DrawLine(p, 0, bar.Height - 1, bar.Width, bar.Height - 1); };
-        flowL = new FlowLayoutPanel(); flowL.Dock = DockStyle.Fill; flowL.WrapContents = false; flowL.Padding = new Padding(8, 4, 0, 0);
+        flowL = new FlowLayoutPanel(); flowL.Padding = new Padding(8, 4, 0, 0);
         lblTitle = new Label(); lblTitle.AutoSize = true; lblTitle.Margin = new Padding(0, 6, 4, 0); lblTitle.Font = new Font(SystemFonts.MessageBoxFont, FontStyle.Bold); lblTitle.UseMnemonic = false;
         lblStat = new Label(); lblStat.AutoSize = true; lblStat.Margin = new Padding(6, 6, 2, 0); lblStat.UseMnemonic = false;
         chkWs = new CheckBox(); chkWs.Text = "공백 무시"; chkWs.AutoSize = true; chkWs.Margin = new Padding(10, 5, 2, 0); chkWs.TabStop = false;
         chkWs.CheckedChanged += delegate { if (!busy) IgnoreWhitespace = chkWs.Checked; };
         flowL.Controls.Add(lblTitle); flowL.Controls.Add(chkWs); flowL.Controls.Add(lblStat);
-        flowR = new FlowLayoutPanel(); flowR.Dock = DockStyle.Right; flowR.WrapContents = false; flowR.AutoSize = true; flowR.AutoSizeMode = AutoSizeMode.GrowAndShrink; flowR.Padding = new Padding(0, 4, 6, 0);
+        flowR = new FlowLayoutPanel(); flowR.Padding = new Padding(0, 4, 6, 0);
         AddButton("↑ 이전 차이", delegate { PrevDiff(); });
         AddButton("↓ 다음 차이", delegate { NextDiff(); });
         AddButton("좌우 바꾸기", delegate { if (SwapRequested != null) SwapRequested(this, EventArgs.Empty); else Swap(); });
         AddButton("비교 닫기", delegate { if (CloseRequested != null) CloseRequested(this, EventArgs.Empty); });
         bar.Controls.Add(flowL); bar.Controls.Add(flowR);
         if (UiScale != 1f) bar.Scale(new SizeF(UiScale, UiScale));
+        new ToolRow(bar, flowL, flowR, bar.Height, (int)Math.Round(4 * UiScale));
 
         left = new Scintilla(); right = new Scintilla();
         SetupPane(left, false); SetupPane(right, true);
