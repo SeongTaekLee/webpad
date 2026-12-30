@@ -65,6 +65,7 @@ static class CsvGridTest
             Run("마우스", TestMouse);
             Run("실행 취소·다시 실행", TestUndo);
             Run("10만 행", TestBig);
+            Run("좁은 창·큰 배율", TestNarrow);
             Run("화면 찍기", TestScreenshot);
         }
         catch (Exception ex) { fail++; Console.WriteLine("예외: " + ex); }
@@ -457,5 +458,48 @@ static class CsvGridTest
             using (Graphics gr = Graphics.FromImage(bmp)) { IntPtr hdc = gr.GetHdc(); PrintWindow(form.Handle, hdc, 3); gr.ReleaseHdc(hdc); }
             bmp.Save(Path.Combine(outDir, name), ImageFormat.Png);
         }
+    }
+    // 창이 좁고 배율이 클 때: 위쪽 줄의 단추·글이 하나도 잘리거나 겹치지 않아야 한다
+    static void TestNarrow()
+    {
+        float s0 = CsvGrid.UiScale;
+        try
+        {
+            foreach (float sc in new float[] { 1f, 1.25f, 1.5f, 2f })
+            {
+                CsvGrid.UiScale = sc;
+                using (Form f = new Form())
+                {
+                    f.StartPosition = FormStartPosition.Manual; f.Location = new Point(40, 40); f.ShowInTaskbar = false; f.Opacity = 0; f.FormBorderStyle = FormBorderStyle.None;
+                    f.Font = new Font("맑은 고딕", 9f * sc); f.ClientSize = new Size((int)(1100 * sc), (int)(400 * sc));
+                    CsvGrid n = new CsvGrid(); n.Dock = DockStyle.Fill; f.Controls.Add(n); f.Show();
+                    n.LoadText("a,b,c\n1,2,3\n4,5,6", ',');
+                    Application.DoEvents();
+                    Panel bar = null; foreach (Control c in n.Controls) if (c is Panel && c.Dock == DockStyle.Top) bar = (Panel)c;
+                    int wide = bar.Height; Ok(wide < 34 * sc * 1.5, "넓으면 한 줄 (배율 " + sc + "): " + wide); Eq(Clipped(bar), "", "넓을 때 (배율 " + sc + ")");
+                    string bad = "";
+                    for (int w = (int)(1100 * sc); w >= (int)(290 * sc) && bad == ""; w -= 13) { f.ClientSize = new Size(w, f.ClientSize.Height); Application.DoEvents(); bad = Clipped(bar); if (bad != "") bad = "너비 " + w + ": " + bad; }
+                    Eq(bad, "", "좁혀도 가려지지 않음 (배율 " + sc + ")");
+                    Ok(bar.Height < n.Height / 2, "내용 자리가 남음 (배율 " + sc + "): " + bar.Height + " / " + n.Height);
+                    
+                    f.ClientSize = new Size((int)(1100 * sc), f.ClientSize.Height); Application.DoEvents();
+                    Eq(bar.Height, wide, "다시 넓히면 한 줄 (배율 " + sc + ")");
+                }
+            }
+        }
+        finally { CsvGrid.UiScale = s0; }
+    }
+    static void Leaves(Control c, List<Control> o) { foreach (Control k in c.Controls) { if (!k.Visible) continue; if (k is Panel) Leaves(k, o); else if (k.Text != "") o.Add(k); } }
+    static string Clipped(Panel bar)
+    {
+        List<Control> l = new List<Control>(); Leaves(bar, l); List<Rectangle> rs = new List<Rectangle>();
+        foreach (Control c in l)
+        {
+            Rectangle r = bar.RectangleToClient(c.RectangleToScreen(new Rectangle(Point.Empty, c.Size)));
+            for (Control p = c.Parent; ; p = p.Parent) { if (!bar.RectangleToClient(p.RectangleToScreen(p.ClientRectangle)).Contains(r)) return "'" + c.Text + "' 잘림 " + r + " / " + bar.Size; if (p == bar) break; }
+            foreach (Rectangle q in rs) if (q.IntersectsWith(r)) return "'" + c.Text + "' 겹침 " + r;
+            rs.Add(r);
+        }
+        return "";
     }
 }
