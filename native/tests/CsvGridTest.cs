@@ -471,18 +471,20 @@ static class CsvGridTest
                 using (Form f = new Form())
                 {
                     f.StartPosition = FormStartPosition.Manual; f.Location = new Point(40, 40); f.ShowInTaskbar = false; f.Opacity = 0; f.FormBorderStyle = FormBorderStyle.None;
-                    f.Font = new Font("맑은 고딕", 9f * sc); f.ClientSize = new Size((int)(1100 * sc), (int)(400 * sc));
-                    CsvGrid n = new CsvGrid(); n.Dock = DockStyle.Fill; f.Controls.Add(n); f.Show();
+                    f.Font = new Font("맑은 고딕", 9f * sc); f.ClientSize = new Size(600, 400);
+                    // 창은 화면보다 크게 만들 수 없어서(CI 화면은 작다) 너비는 창이 아니라 안쪽 판으로 바꾼다
+                    Panel h = new Panel(); h.Size = new Size((int)(1100 * sc), (int)(400 * sc)); f.Controls.Add(h);
+                    CsvGrid n = new CsvGrid(); n.Dock = DockStyle.Fill; h.Controls.Add(n); f.Show();
                     n.LoadText("a,b,c\n1,2,3\n4,5,6", ',');
                     Application.DoEvents();
                     Panel bar = null; foreach (Control c in n.Controls) if (c is Panel && c.Dock == DockStyle.Top) bar = (Panel)c;
-                    int wide = bar.Height; Ok(wide < 34 * sc * 1.5, "넓으면 한 줄 (배율 " + sc + "): " + wide); Eq(Clipped(bar), "", "넓을 때 (배율 " + sc + ")");
+                    Eq(bar.Width, (int)(1100 * sc), "시험 너비 (배율 " + sc + ")"); int wide = bar.Height; Ok(wide < 34 * sc * 1.5, "넓으면 한 줄 (배율 " + sc + "): " + wide); Eq(Clipped(bar), "", "넓을 때 (배율 " + sc + ")");
                     string bad = "";
-                    for (int w = (int)(1100 * sc); w >= (int)(290 * sc) && bad == ""; w -= 13) { f.ClientSize = new Size(w, f.ClientSize.Height); Application.DoEvents(); bad = Clipped(bar); if (bad != "") bad = "너비 " + w + ": " + bad; }
+                    for (int w = (int)(1100 * sc); w >= (int)(290 * sc) && bad == ""; w -= 13) { h.Size = new Size(w, h.Height); Application.DoEvents(); bad = Clipped(bar); if (bad != "") bad = "너비 " + w + ": " + bad; }
                     Eq(bad, "", "좁혀도 가려지지 않음 (배율 " + sc + ")");
                     Ok(bar.Height < n.Height / 2, "내용 자리가 남음 (배율 " + sc + "): " + bar.Height + " / " + n.Height);
                     
-                    f.ClientSize = new Size((int)(1100 * sc), f.ClientSize.Height); Application.DoEvents();
+                    h.Size = new Size((int)(1100 * sc), h.Height); Application.DoEvents();
                     Eq(bar.Height, wide, "다시 넓히면 한 줄 (배율 " + sc + ")");
                 }
             }
