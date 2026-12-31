@@ -977,6 +977,7 @@ public partial class MainForm
         System.Threading.Thread.Sleep(30);
         File.WriteAllText(pa, "다른 프로그램이 쓴 내용"); File.SetLastWriteTimeUtc(pa, DateTime.UtcNow.AddSeconds(5));
         TypeText(d.Sci, "z");
+        OnActivated(EventArgs.Empty);      // 검증 중에 창이 다시 활성화돼도 바깥 변경 확인이 끼어들지 않는다
         SnapshotTick(); Application.DoEvents();
         Eq("자동 저장: 다른 프로그램이 바꾼 파일은 덮어쓰지 않음", File.ReadAllText(pa), "다른 프로그램이 쓴 내용");
         S.autoSave = false;

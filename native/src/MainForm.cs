@@ -63,7 +63,7 @@ public partial class MainForm : Form
         DragDrop += delegate(object s, DragEventArgs e) { DropFiles(e.Data.GetData(DataFormats.FileDrop) as string[]); };
         Load += delegate { OnLoaded(); };
         FormClosing += OnClosingForm;
-        Activated += delegate { if (loaded) CheckExternalChanges(); };
+        Activated += delegate { if (loaded) AutoCheckExternal(); };
         Log.Changed += delegate { try { if (IsHandleCreated) BeginInvoke(new Action(UpdateVerUi)); } catch (Exception) { } };
 
         // 두 번째로 실행된 웹패드가 보낸 파일을 받는다
@@ -91,7 +91,7 @@ public partial class MainForm : Form
         if (Active == null) Activate(Docs[0]);
         loaded = true;
         snapTimer = new System.Windows.Forms.Timer(); snapTimer.Interval = 1000; snapTimer.Tick += delegate { SnapshotTick(); }; snapTimer.Start();
-        pollTimer = new System.Windows.Forms.Timer(); pollTimer.Interval = 3000; pollTimer.Tick += delegate { if (ContainsFocus) CheckExternalChanges(); }; pollTimer.Start();
+        pollTimer = new System.Windows.Forms.Timer(); pollTimer.Interval = 3000; pollTimer.Tick += delegate { if (ContainsFocus) AutoCheckExternal(); }; pollTimer.Start();
         idleTimer = new System.Windows.Forms.Timer(); idleTimer.Interval = 250; idleTimer.Tick += delegate { IdleTick(); }; idleTimer.Start();
         UpdateVerUi(); UpdateUpdUi();
         if (!Program.SelfTest && S.updAuto && DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond - S.updAt > 20L * 3600 * 1000)

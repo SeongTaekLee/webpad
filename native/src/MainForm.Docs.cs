@@ -529,6 +529,9 @@ public partial class MainForm
     }
 
     // ---------- 바깥에서 바뀐 파일 ----------
+    // 창 활성화·타이머에서 부르는 쪽. 자동 검증은 묻지 않고 다시 불러오므로, 아무 때나 끼어들면 검증 결과가 흔들린다.
+    // 검증 중에는 저절로 돌지 않고, 검증이 CheckExternalChanges 를 직접 부른다.
+    void AutoCheckExternal() { if (!Program.SelfTest) CheckExternalChanges(); }
     bool checkingExternal;
     void CheckExternalChanges()
     {
